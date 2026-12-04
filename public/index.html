@@ -409,13 +409,28 @@ function shiftDate(dateStr, days){
   d.setDate(d.getDate()+days);
   return d.toISOString().slice(0,10);
 }
+// Working days after `a` up to and including `b` — Saturdays, Sundays and the mandatory holidays do not
+// count, so an LWD on a Friday and an email on Monday is 1 day. A date on or before `a` gives the plain difference.
+function workingGapDays(a, b) {
+  if (!a || !b) return 0;
+  if (b <= a) return daysBetween(a, b);
+  const [ay, am, ad] = a.split('-').map(Number), [by, bm, bd] = b.split('-').map(Number);
+  const cur = new Date(Date.UTC(ay, am - 1, ad + 1)), stop = Date.UTC(by, bm - 1, bd);
+  let n = 0;
+  for (; cur.getTime() <= stop; cur.setUTCDate(cur.getUTCDate() + 1)) {
+    const y = cur.getUTCFullYear(), m = cur.getUTCMonth(), d = cur.getUTCDate();
+    if (isWeekendUTC(y, m, d) || isMandatoryHoliday(m, d)) continue;
+    n++;
+  }
+  return n;
+}
 function recSla(rec){
   if(!rec.lwd) return {state:'na', label:'—'};
   if(rec.emailSentDate){
-    const gap = daysBetween(rec.lwd, rec.emailSentDate);
+    const gap = workingGapDays(rec.lwd, rec.emailSentDate);
     return gap<=2 ? {state:'within', label:`Sent day ${gap}`} : {state:'breached', label:`Sent day ${gap} (late)`};
   }
-  const elapsed = daysBetween(rec.lwd, asOfDate);
+  const elapsed = workingGapDays(rec.lwd, asOfDate);
   if(elapsed<0) return {state:'upcoming', label:`LWD in ${-elapsed}d`};
   if(elapsed>2) return {state:'breached', label:`${elapsed}d overdue — not sent`};
   return {state:'waiting', label:`Day ${elapsed} of 2 — not sent yet`};
@@ -467,7 +482,7 @@ function fnfDueState(rec){
 function fnfDoneState(rec){
   if(!(rec.closure.expLetter && rec.closure.slips)) return null;
   if(!rec.lwd || !rec.emailSentDate) return null;
-  const gapHours = daysBetween(rec.lwd, rec.emailSentDate) * 24;
+  const gapHours = workingGapDays(rec.lwd, rec.emailSentDate) * 24;
   return gapHours <= 48 ? 'within48' : 'after48';
 }
 function totals(){
@@ -1399,7 +1414,7 @@ function renderDetail(){
       </table>`;
       })()}
 
-      ${rec.emailSentDate ? `<div class="callout success" style="margin-top:18px;"><b>Email sent</b> to ${rec.personalEmail||rec.contact||'employee'}${rec.emailCc ? `, CC ${esc(rec.emailCc)}` : ''}${rec.emailBcc ? `, BCC ${esc(rec.emailBcc)}` : ''} on ${rec.emailSentDate}. LWD → email gap: ${daysBetween(rec.lwd, rec.emailSentDate)} day(s).</div>` : `<div class="callout" style="margin-top:18px;">Not yet sent to the employee. Target: within 2 days of LWD (${rec.lwd||'LWD not set'}).</div>`}
+      ${rec.emailSentDate ? `<div class="callout success" style="margin-top:18px;"><b>Email sent</b> to ${rec.personalEmail||rec.contact||'employee'}${rec.emailCc ? `, CC ${esc(rec.emailCc)}` : ''}${rec.emailBcc ? `, BCC ${esc(rec.emailBcc)}` : ''} on ${rec.emailSentDate}. LWD → email gap: ${workingGapDays(rec.lwd, rec.emailSentDate)} working day(s).</div>` : `<div class="callout" style="margin-top:18px;">Not yet sent to the employee. Target: within 2 days of LWD (${rec.lwd||'LWD not set'}).</div>`}
 
       ${ackTrackingHtml(rec)}
 
