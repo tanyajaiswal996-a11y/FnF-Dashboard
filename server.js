@@ -10,7 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
 const store = require('./lib/store');
-const { calc, recStatus, recSla, settlementCalc, settlementMonthLabels, computeTdsCalc, isSalesEmployee, pliShareWindow, isTdsApplicable } = require('./lib/calc');
+const { calc, recStatus, recSla, settlementCalc, settlementMonthLabels, monthNameOf, computeTdsCalc, isSalesEmployee, pliShareWindow, isTdsApplicable } = require('./lib/calc');
 const pms = require('./lib/pms');
 const outlook = require('./lib/outlook');
 const { parseTdsReply } = require('./lib/tds-reply');
@@ -145,6 +145,7 @@ function settlementSheetHtml(rec) {
   const earningsRows = [
     settlementRow(`Salary (${months.current})`, e.salaryCurrentMonth),
     settlementRow(`Salary (${months.previous})`, e.salaryPreviousMonth),
+    ...(s.earlierMonth ? [settlementRow(`Salary (${monthNameOf(s.earlierMonth)})`, e.salaryEarlierMonth)] : []),
     settlementRow('Incentives', e.incentives),
     settlementRow('TA Bill (If figure is in Positive)', e.taBillPositive),
     settlementRow('Gratuity', e.gratuity),
@@ -155,6 +156,7 @@ function settlementSheetHtml(rec) {
   const deductionRows = [
     settlementRow(`PF (${months.current})`, d.pfCurrentMonth),
     settlementRow(`PF (${months.previous})`, d.pfPreviousMonth),
+    ...(s.earlierMonth ? [settlementRow(`PF (${monthNameOf(s.earlierMonth)})`, d.pfEarlierMonth)] : []),
     settlementRow('Exam Dues', d.examDues),
     settlementRow('WFH Dues', d.wfhDues),
     settlementRow('NPS', d.nps),

@@ -353,8 +353,8 @@ function settlementCalc(rec){
   const e = (rec.settlement && rec.settlement.earnings) || {};
   const d = (rec.settlement && rec.settlement.deductions) || {};
   const n = v => Number(v||0);
-  const earningsTotal = n(e.salaryCurrentMonth)+n(e.salaryPreviousMonth)+n(e.incentives)+n(e.taBillPositive)+n(e.gratuity)+n(e.otherReimbursement)+n(e.noticePeriodPay);
-  const deductionsTotal = n(d.pfCurrentMonth)+n(d.pfPreviousMonth)+n(d.examDues)+n(d.wfhDues)+n(d.nps)+n(d.vpf)+n(d.taBillNegative)+n(d.pluxeeMeal)+n(d.esi)+n(d.tds)+n(d.pt);
+  const earningsTotal = n(e.salaryCurrentMonth)+n(e.salaryPreviousMonth)+n(e.salaryEarlierMonth)+n(e.incentives)+n(e.taBillPositive)+n(e.gratuity)+n(e.otherReimbursement)+n(e.noticePeriodPay);
+  const deductionsTotal = n(d.pfCurrentMonth)+n(d.pfPreviousMonth)+n(d.pfEarlierMonth)+n(d.examDues)+n(d.wfhDues)+n(d.nps)+n(d.vpf)+n(d.taBillNegative)+n(d.pluxeeMeal)+n(d.esi)+n(d.tds)+n(d.pt);
   return { earningsTotal, deductionsTotal, netPayable: earningsTotal - deductionsTotal };
 }
 const MANDATORY_HOLIDAYS = [[0,1],[0,26],[7,15],[9,2]]; // [month(0-idx), day]
@@ -643,6 +643,14 @@ function updateNoticePayApplicable(i, checked){
     rec.dues.noticePay.amount = 0;
     rec.settlement.earnings.noticePeriodPay = 0;
   }
+  render();
+}
+// An earlier month whose salary and PF were never paid: adds Salary (month) = gross and PF (month) = that month's PF.
+function setEarlierMonth(i, value){
+  const rec = state.records[i];
+  rec.settlement.earlierMonth = value || '';
+  rec.settlement.earnings.salaryEarlierMonth = value ? Number(rec.comp.grossSalary||0) : 0;
+  rec.settlement.deductions.pfEarlierMonth = value ? pfForMonth(rec.comp.epf, value) : 0;
   render();
 }
 function updateNoticePayDate(i, value){
@@ -1355,10 +1363,14 @@ function renderDetail(){
       <div class="field-grid" style="margin-bottom:14px;">
         ${field(`<label>Date of Joining (DOJ)</label>`, `<input type="date" value="${rec.settlement.doj||''}" oninput="updateDoj(${activeIndex},this.value)">`)}
       </div>
+      <div class="field-grid" style="margin-bottom:14px;">
+        ${field(`<label>Earlier month not yet paid <span class="fr">optional — adds its salary and PF to the sheet</span></label>`, `<input type="month" value="${rec.settlement.earlierMonth||''}" onchange="setEarlierMonth(${activeIndex},this.value)">`)}
+      </div>
       <table class="ledger">
         <tr><th>Earnings</th><th class="num">₹</th></tr>
         <tr><td>Salary (${months.current})</td><td class="num">${amtInput('earnings','salaryCurrentMonth')}</td></tr>
         <tr><td>Salary (${months.previous})</td><td class="num">${amtInput('earnings','salaryPreviousMonth')}</td></tr>
+        ${rec.settlement.earlierMonth ? `<tr><td>Salary (${MONTH_NAMES[Number(rec.settlement.earlierMonth.slice(5,7))-1]})</td><td class="num">${amtInput('earnings','salaryEarlierMonth')}</td></tr>` : ''}
         <tr><td>Incentives${rec.pli && rec.pli.status==='submitted' ? ' <span class="fr">final — per PLI team</span>' : (rec.pli && rec.pli.status==='shared' ? ' <span class="fr">awaiting PLI team</span>' : '')}</td><td class="num">${amtInput('earnings','incentives')}</td></tr>
         <tr><td>TA Bill (if positive)</td><td class="num">${amtInput('earnings','taBillPositive')}</td></tr>
         <tr><td>Gratuity</td><td class="num">${amtInput('earnings','gratuity')}</td></tr>
@@ -1370,6 +1382,7 @@ function renderDetail(){
         <tr><th>Deductions</th><th class="num">₹</th></tr>
         <tr class="deduct"><td>PF (${months.current})</td><td class="num">${amtInput('deductions','pfCurrentMonth')}</td></tr>
         <tr class="deduct"><td>PF (${months.previous})</td><td class="num">${amtInput('deductions','pfPreviousMonth')}</td></tr>
+        ${rec.settlement.earlierMonth ? `<tr class="deduct"><td>PF (${MONTH_NAMES[Number(rec.settlement.earlierMonth.slice(5,7))-1]})</td><td class="num">${amtInput('deductions','pfEarlierMonth')}</td></tr>` : ''}
         <tr class="deduct"><td>Exam Dues</td><td class="num">${amtInput('deductions','examDues')}</td></tr>
         <tr class="deduct"><td>WFH Dues</td><td class="num">${amtInput('deductions','wfhDues')}</td></tr>
         <tr class="deduct"><td>NPS</td><td class="num">${amtInput('deductions','nps')}</td></tr>
