@@ -292,6 +292,22 @@ async function apiCreate(seed){ const r = await fetch('/api/records', {method:'P
 let syncTimer = null;
 let lastSynced = {};
 function setSyncStatus(text){ const el = document.getElementById('sync-status'); if(el) el.textContent = text; }
+// Only the fields that changed since the last save are sent, never the whole record: a page that has
+// been open for a while must not write its older copy of other fields (closure, send status, ...)
+// back over what someone else has saved since.
+function changedFields(prev, cur){
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const out = {};
+  for(const k of Object.keys(cur)){
+    if(isObj(cur[k]) && isObj(prev && prev[k])){
+      const sub = changedFields(prev[k], cur[k]);
+      if(Object.keys(sub).length) out[k] = sub;
+    } else if(JSON.stringify(cur[k]) !== JSON.stringify(prev ? prev[k] : undefined)){
+      out[k] = cur[k];
+    }
+  }
+  return out;
+}
 function scheduleSync(){
   setSyncStatus('Saving…');
   clearTimeout(syncTimer);
@@ -299,7 +315,10 @@ function scheduleSync(){
     for(const rec of state.records){
       const json = JSON.stringify(rec);
       if(lastSynced[rec.id] === json) continue;
-      try { await apiPatch(rec.id, rec); lastSynced[rec.id] = json; }
+      let patch = rec;
+      try { if(lastSynced[rec.id]) patch = changedFields(JSON.parse(lastSynced[rec.id]), rec); } catch(e){ patch = rec; }
+      if(patch !== rec && !Object.keys(patch).length){ lastSynced[rec.id] = json; continue; }
+      try { await apiPatch(rec.id, patch); lastSynced[rec.id] = json; }
       catch(e){ console.error('sync failed for record', rec.id, e); }
     }
     setSyncStatus('Synced');
