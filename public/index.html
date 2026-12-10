@@ -616,8 +616,8 @@ function jumpTo(id){
   if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-// New gratuity rule (same as lib/calc.js): payable once the employee has completed MORE than 4.6 years.
-const GRATUITY_MIN_YEARS = 4.6;
+// New gratuity rule (same as lib/calc.js): payable once the employee has completed MORE than 4 years 6 months (4.5 in decimal years).
+const GRATUITY_MIN_YEARS = 4.5; // 4 years 6 months
 function computeGratuity(grossSalary, tenureYears){
   const gross = Number(grossSalary||0);
   const years = Number(tenureYears||0);
@@ -1309,14 +1309,14 @@ function renderDetail(){
         ${field(`<label>EPF# (PMS base, ₹) <span class="fr">PF is ₹3,000/month from Oct 2026${pfForMonth(rec.comp.epf, pfMonthsForLwd(rec.lwd).current)!==Number(rec.comp.epf) ? ` → ${fmt(pfForMonth(rec.comp.epf, pfMonthsForLwd(rec.lwd).current))} for the LWD month` : ''}</span></label>`, `<input type="text" inputmode="decimal" data-num value="${rec.comp.epf}" oninput="updateEpf(${activeIndex},this.value)">`)}
         ${field(`<label>Working Days <span class="fr">FR-3.1</span></label>`, `<input type="text" inputmode="decimal" data-num value="${rec.comp.workingDays}" oninput="state.records[${activeIndex}].comp.workingDays=this.value;render()">`)}
         ${field(`<label>Present Days</label>`, `<input type="text" inputmode="decimal" data-num value="${rec.comp.presentDays}" oninput="state.records[${activeIndex}].comp.presentDays=this.value;render()">`)}
-        ${field(`<label>Tenure, exact years <span class="fr">FR-3.4 — gratuity only if &gt; 4.6</span></label>`, `<input type="text" inputmode="decimal" data-num step="0.1" value="${rec.comp.tenureYears}" oninput="updateTenureYears(${activeIndex},this.value)">`)}
+        ${field(`<label>Tenure, exact years <span class="fr">FR-3.4 — gratuity only if more than 4 yrs 6 months (4.5)</span></label>`, `<input type="text" inputmode="decimal" data-num step="0.1" value="${rec.comp.tenureYears}" oninput="updateTenureYears(${activeIndex},this.value)">`)}
         ${field(`<label>TA Bill reconciliation (₹) <span class="fr">+owed / −recover</span></label>`, `<input type="text" inputmode="decimal" data-num value="${rec.comp.taBill}" oninput="state.records[${activeIndex}].comp.taBill=this.value;render()">`)}
       </div>
       <table class="ledger" style="margin-top:18px;">
         <tr><th>Computed Component</th><th class="num">Amount</th></tr>
         <tr><td>Salary — Gross ÷ Working Days × Present Days</td><td class="num">${fmt(r.salary)}</td></tr>
         <tr><td>PF — EPF# ÷ Working Days × Present Days</td><td class="num">${fmt(r.pf)}</td></tr>
-        <tr><td>Gratuity — 50% of Gross ÷ 26 × 15 × Tenure ${rec.comp.tenureYears>GRATUITY_MIN_YEARS?'':'(not applicable — tenure ≤ 4.6 yrs)'}</td><td class="num">${fmt(r.gratuity)}</td></tr>
+        <tr><td>Gratuity — 50% of Gross ÷ 26 × 15 × Tenure ${rec.comp.tenureYears>GRATUITY_MIN_YEARS?'':'(not applicable — tenure ≤ 4 yrs 6 months)'}</td><td class="num">${fmt(r.gratuity)}</td></tr>
         <tr><td>Notice Pay ${rec.dues.noticePay.applicable?'':'(not applicable)'}</td><td class="num">${fmt(r.noticePay)}</td></tr>
       </table>
     </div>
