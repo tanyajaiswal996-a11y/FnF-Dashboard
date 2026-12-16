@@ -445,6 +445,7 @@ function workingGapDays(a, b) {
 }
 function recSla(rec){
   if(!rec.lwd) return {state:'na', label:'—'};
+  if(!rec.emailSentDate && recStatus(rec)==='closed') return {state:'na', label:'Closed'}; // closed without a sheet: not "overdue"
   if(rec.emailSentDate){
     const gap = workingGapDays(rec.lwd, rec.emailSentDate);
     return gap<=2 ? {state:'within', label:`Sent day ${gap}`} : {state:'breached', label:`Sent day ${gap} (late)`};
@@ -1053,6 +1054,7 @@ function renderOverview(){
 // the net payable still unpaid after the LWD has passed.
 function pendencies(rec){
   const out = [];
+  if(recStatus(rec)==='closed') return out; // a closed FnF has nothing left pending
   const tds = rec.tdsReply && rec.tdsReply.status;
   if(tds==='awaiting' || tds==='unclear') out.push({ key:'accounts', label: tds==='unclear' ? 'Accounts: TDS reply unclear' : 'Accounts: TDS awaited' });
   if(isSalesEmployee(rec) && rec.pli && rec.pli.status==='shared') out.push({ key:'pli', label:'Monika (PLI): amount awaited' });
