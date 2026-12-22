@@ -333,6 +333,10 @@ function pfForMonth(basePf, ym){
   const pf = Number(basePf)||0;
   return ym >= PF_NEW_FROM && pf >= PF_OLD_CAP ? Math.max(pf, PF_NEW_MONTHLY) : pf;
 }
+// The EPF box shows the monthly PF in force for the LWD month: PMS still sends the old ₹1,800 base.
+function epfShown(rec){
+  return Number(rec.comp.epf)===PF_OLD_CAP ? pfForMonth(rec.comp.epf, pfMonthsForLwd(rec.lwd).current) : rec.comp.epf;
+}
 function pfMonthsForLwd(lwd){
   const current = lwd ? lwd.slice(0,7) : new Date().toISOString().slice(0,7);
   const [y, m] = current.split('-').map(Number);
@@ -1308,7 +1312,7 @@ function renderDetail(){
       <div class="panel-sub" style="margin-top:-4px;">Formulas per §8 Business Rules. Deductions above are carried in automatically.</div>
       <div class="field-grid">
         ${field(`<label>Gross Salary (₹)</label>`, `<input type="text" inputmode="decimal" data-num value="${rec.comp.grossSalary}" oninput="updateGrossSalary(${activeIndex},this.value)">`)}
-        ${field(`<label>EPF# (PMS base, ₹) <span class="fr">PF is ₹3,000/month from Oct 2026${pfForMonth(rec.comp.epf, pfMonthsForLwd(rec.lwd).current)!==Number(rec.comp.epf) ? ` → ${fmt(pfForMonth(rec.comp.epf, pfMonthsForLwd(rec.lwd).current))} for the LWD month` : ''}</span></label>`, `<input type="text" inputmode="decimal" data-num value="${rec.comp.epf}" oninput="updateEpf(${activeIndex},this.value)">`)}
+        ${field(`<label>EPF# (₹) <span class="fr">PF is ₹3,000/month from Oct 2026</span></label>`, `<input type="text" inputmode="decimal" data-num value="${epfShown(rec)}" oninput="updateEpf(${activeIndex},this.value)">`)}
         ${field(`<label>Working Days <span class="fr">FR-3.1</span></label>`, `<input type="text" inputmode="decimal" data-num value="${rec.comp.workingDays}" oninput="state.records[${activeIndex}].comp.workingDays=this.value;render()">`)}
         ${field(`<label>Present Days</label>`, `<input type="text" inputmode="decimal" data-num value="${rec.comp.presentDays}" oninput="state.records[${activeIndex}].comp.presentDays=this.value;render()">`)}
         ${field(`<label>Tenure, exact years <span class="fr">FR-3.4 — gratuity only if more than 4 yrs 6 months (4.5)</span></label>`, `<input type="text" inputmode="decimal" data-num step="0.1" value="${rec.comp.tenureYears}" oninput="updateTenureYears(${activeIndex},this.value)">`)}
